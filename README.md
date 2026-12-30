@@ -40,7 +40,7 @@ Teams with close scores are close in quality, so don't read much into a spot or 
 
 ## How it held up
 
-The formula was picked using 2020-2025, then run on 2010-2019 (320 team-seasons) without changes. This is how closely each stat matched points allowed, fourth-quarter points, second-half points and wins, averaged:
+The formula was built using 2020-2025 and the 2026 season so far, then run on 2010-2019 (320 team-seasons) without changes. This is how closely each stat matched points allowed, fourth-quarter points, second-half points and wins, averaged:
 
 | Stat | 2010-2019 | 2020-2025 |
 |---|---|---|
