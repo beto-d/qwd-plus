@@ -1,5 +1,5 @@
 # ==============================================================================
-# QWD+ (Quarter-Weighted Defense), version 1.0
+# QWD+ (Quarter-Weighted Defense), version 1.0.1
 # Created by beto-d | https://github.com/beto-d | Copyright (c) 2026 beto-d
 # ==============================================================================
 # What it is:
@@ -21,7 +21,8 @@
 #
 # Inputs:
 #   - Defensive plays with pre-snap win probability from 5% to 95%, no kneels/spikes
-#   - Defensive penalties on plays that did not count (no_play)
+#   - Penalties on plays that did not count: all defensive ones, plus offensive ones
+#     when nflverse marks the play as a called pass or run (such as holding)
 #   - Q4/OT defensive win probability added per game, same 5%-95% range
 #
 # Usage:
@@ -245,6 +246,7 @@ compute_qwd_plus <- function(pbp_sub) {
       wpa_pg         = sum(def_wpa, na.rm = TRUE) / n_distinct(game_id),
       wpa_q4_comp_g  = sum(def_wpa[qtr >= 4 & comp_play], na.rm = TRUE) / n_distinct(game_id),
       wpa_q4_all_g   = sum(def_wpa[qtr >= 4], na.rm = TRUE) / n_distinct(game_id),
+      epa_q4_all     = mean(epa[qtr >= 4], na.rm = TRUE),
       .groups        = "drop"
     )
 
@@ -320,8 +322,8 @@ compute_qwd_plus <- function(pbp_sub) {
         TRUE                          ~ "-"
       ),
 
-      # Same formula with every Q4/OT snap's WPA counted, to show what the 5%-95% filter does
-      QWD_AllQ4 = to_plus_index(0.50 * Z_Q1Q3 + 0.25 * Z_Q4_EPA + 0.25 * std_z(wpa_q4_all_g)),
+      # Same formula with every Q4/OT snap counted, to show what the 5%-95% filter does there
+      QWD_AllQ4 = to_plus_index(0.50 * Z_Q1Q3 + 0.25 * flipped_z(epa_q4_all) + 0.25 * std_z(wpa_q4_all_g)),
       Filter_Move = QWD_Rk - min_rank(desc(QWD_AllQ4))
     ) |>
     arrange(QWD_Rk)
@@ -336,7 +338,7 @@ compute_qwd_plus <- function(pbp_sub) {
       weeks_n       = n_distinct(pbp_sub$week),
       snaps_total   = nrow(def_snaps),
       snaps_comp    = nrow(comp_all),
-      noplay_comp_n = sum(comp_all$is_def_noplay_pen & !comp_all$is_scrim, na.rm = TRUE)
+      noplay_comp_n = sum(comp_all$is_def_noplay_pen, na.rm = TRUE)
     )
   )
 }

@@ -5,7 +5,7 @@ By beto-d. Tests cover the 2010-2025 regular seasons, 512 team-seasons, using nf
 ## Definitions
 
 - **QWD+**: the formula in the README, worked out separately for each season.
-- **Raw EPA**: EPA per play allowed on scrimmage plays with a win probability from 5% to 95%. No kneels, spikes or penalties on plays that didn't count. Flipped so higher is better.
+- **Raw EPA**: EPA per play allowed on scrimmage plays with a win probability from 5% to 95%. No kneels or spikes. It uses nflverse's pass and rush flags, so it includes called passes and runs that were wiped out by a penalty. Flipped so higher is better.
 - **One-score game**: decided by 8 points or fewer. Ties count as half a win.
 - **Gap**: QWD+ minus raw EPA, both in standard deviations for that season. A positive gap means a team rates higher in QWD+ than in raw EPA.
 
@@ -18,7 +18,7 @@ Two regressions for each outcome:
 - Model A: outcome ~ raw EPA
 - Model B: outcome ~ raw EPA + QWD+
 
-The R² here is ordinary least squares R², not adjusted. The outcome and both ratings are standardized within season. "QWD+ effect" is how many standard deviations the outcome moves when QWD+ is one standard deviation higher and raw EPA stays the same.
+The R² here is ordinary least squares R², not adjusted. The outcome and both ratings are centered on their season average, then divided by their standard deviation across all seasons in the test. "QWD+ effect" is how many standard deviations the outcome moves when QWD+ is one standard deviation higher and raw EPA stays the same.
 
 | Outcome | Team-seasons | R², raw EPA | R², + QWD+ | Gain (95% CI) | QWD+ effect (95% CI) |
 |---|---|---|---|---|---|
@@ -64,7 +64,28 @@ No conclusion changes under any of the three. With only 16 seasons, the season a
 
 ## 3. Weights
 
-50/25/25 was chosen while looking at 2020-2026. On 2010-2019, which wasn't used to choose it, it was compared to eight other mixes on average correlation with points allowed, fourth-quarter points, second-half points and wins. It scored highest (0.618, with the others from 0.562 to 0.613). Several were close, so it's a reasonable choice, not a proven best one.
+50/25/25 was chosen while looking at 2020-2026. On 2010-2019, which wasn't used to choose it, it was compared to eight other mixes on average correlation with points allowed, fourth-quarter points, second-half points and wins. Several were close, so it's a reasonable choice, not a proven best one.
+
+| Q1-Q3 EPA / Q4 EPA / Q4 WPA | Average, 2010-2019 |
+|---|---|
+| **50 / 25 / 25** | **0.618** |
+| 40 / 30 / 30 | 0.613 |
+| 50 / 50 / 0 | 0.610 |
+| 60 / 20 / 20 | 0.609 |
+| 50 / 0 / 50 | 0.604 |
+| 33 / 33 / 33 | 0.603 |
+| 70 / 15 / 15 | 0.589 |
+| 80 / 10 / 10 | 0.562 |
+| 80 / 20 / 0 | 0.562 |
+
+## Known issues
+
+These came out of an independent rebuild of v1.0, which matched every number on the Week 16 leaderboard.
+
+- **Offensive penalties on wiped-out plays count.** Through Week 16 of 2026 there are 544 of them. Without them, no team moves more than 4 spots, but Pittsburgh passes Minnesota for first and Baltimore goes from 21st to 19th.
+- **Raw EPA ranks depend on the same choice.** Leaving wiped-out plays out of raw EPA changes 16 of 32 ranks through Week 16. Minnesota goes from 1st to 3rd and Jacksonville from 3rd to 1st. Baltimore stays 14th.
+- **A few older plays are flagged wrong in the source data.** From 2010 to 2018, 14 kicking plays are counted as passes or runs and 57 real plays are left out. Fixing them moves no team more than 2 spots or about 1 point in any season, and no ranks change from 2017 on.
+- **The win probability filter matters some.** Counting every fourth-quarter and overtime snap moves one team 5 spots (the Rams, 16th to 11th) through Week 16.
 
 ## Limits
 
@@ -74,4 +95,4 @@ No conclusion changes under any of the three. With only 16 seasons, the season a
 - **There's no schedule adjustment.**
 - **Several outcomes were tested,** with no correction for that. Treat the smaller results with more caution.
 
-Unless a table says otherwise, confidence intervals come from a bootstrap that resamples whole franchises, so each team's seasons stay together. The season ranges resample whole seasons the same way. The two-way ranges use clustered standard errors.
+Unless a table says otherwise, confidence intervals come from a bootstrap that resamples whole franchises, so each team's seasons stay together. The season ranges resample whole seasons the same way. The two-way ranges use clustered standard errors. The bootstraps used 3,000 random draws, or 600 to 800 for the playoff odds, so a rerun will give slightly different ranges.
