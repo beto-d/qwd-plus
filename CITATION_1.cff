@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use QWD+, QWO+ or QWT+, please cite it as below."
+title: "QWD+, QWO+ and QWT+ (quarter-weighted NFL ratings)"
+type: software
+version: 1.1.0
+date-released: 2026-12-30
+authors:
+  - alias: beto-d
