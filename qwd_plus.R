@@ -1,5 +1,5 @@
 # ==============================================================================
-# QWD+ (Quarter-Weighted Defense), version 1.0.1
+# QWD+ (Quarter-Weighted Defense), with QWO+ (offense) and QWT+ (team), version 1.1
 # Created by beto-d | https://github.com/beto-d | Copyright (c) 2026 beto-d
 # ==============================================================================
 # What it is:
@@ -11,6 +11,9 @@
 #
 # Formula:
 #   QWD+ = 100 + 10 * Z(0.50 * Z_Q1Q3_EPA + 0.25 * Z_Q4OT_EPA + 0.25 * Z_Q4OT_CompWPA_g)
+#
+#   QWO+ is the same formula for the offense. QWT+ adds QWO+ and QWD+ and puts the
+#   total back on the 100 scale. It does not include special teams.
 #
 #   Q1, Q2 and Q3 are graded together as one block. They do not have separate weights.
 #
@@ -33,7 +36,7 @@
 # ==============================================================================
 
 # Install once if needed:
-# install.packages(c("nflreadr", "dplyr", "tidyr", "tibble", "ggplot2"))
+# install.packages(c("nflreadr", "dplyr", "tidyr", "tibble", "ggplot2", "ggrepel"))
 
 suppressPackageStartupMessages({
   library(nflreadr)
@@ -715,4 +718,135 @@ if (EXPORT_CHART) {
   png_name <- sprintf("qwd_plus_chart_%s.png", FILE_TAG)
   save_qwd_chart(lb, SEASON, WEEK_LABEL, png_name)
   cat(sprintf("Saved chart: %s\n", png_name))
+}
+
+# ==============================================================================
+# QWO+ (offense) AND QWT+ (team)
+# ==============================================================================
+compute_qwo_plus <- function(pbp_sub) {
+  off_snaps <- pbp_sub |>
+    filter(!is.na(defteam), !is.na(posteam), !is.na(qtr), !is.na(epa), !is.na(wp)) |>
+    mutate(
+      is_scrim = ((!is.na(pass) & pass == 1) | (!is.na(rush) & rush == 1)) &
+        (is.na(qb_kneel) | qb_kneel == 0) &
+        (is.na(qb_spike) | qb_spike == 0),
+      is_off_noplay_pen = (!is.na(play_type) & play_type == "no_play" &
+                             !is.na(penalty) & penalty == 1 &
+                             !is.na(penalty_team) & penalty_team == posteam),
+      comp_play = wp >= 0.05 & wp <= 0.95
+    ) |>
+    filter(is_scrim | is_off_noplay_pen)
+
+  off_snaps |>
+    group_by(Team = posteam) |>
+    summarise(
+      off_raw     = mean(epa[comp_play & is_scrim], na.rm = TRUE),
+      off_q1q3    = mean(epa[comp_play & qtr <= 3], na.rm = TRUE),
+      off_q4      = mean(epa[comp_play & qtr >= 4], na.rm = TRUE),
+      off_q4_wpa  = sum(wpa[comp_play & qtr >= 4], na.rm = TRUE) / n_distinct(game_id),
+      .groups     = "drop"
+    ) |>
+    mutate(
+      QWO_Plus = to_plus_index(0.50 * std_z(off_q1q3) + 0.25 * std_z(off_q4) + 0.25 * std_z(off_q4_wpa))
+    )
+}
+
+team_tbl <- compute_qwo_plus(pbp) |>
+  inner_join(transmute(lb, Team = defteam, QWD_Plus = QWD_Plus), by = "Team") |>
+  mutate(
+    QWT_Plus = to_plus_index(QWO_Plus + QWD_Plus),
+    QWT_Rk   = min_rank(desc(QWT_Plus)),
+    QWO_Rk   = min_rank(desc(QWO_Plus)),
+    QWD_Rk   = min_rank(desc(QWD_Plus))
+  ) |>
+  arrange(QWT_Rk)
+
+team_print <- team_tbl |>
+  transmute(
+    Team, QWT_Plus = round(QWT_Plus, 1), QWT_Rk,
+    QWO_Plus = round(QWO_Plus, 1), QWO_Rk,
+    QWD_Plus = round(QWD_Plus, 1), QWD_Rk
+  )
+
+cat("\n==============================================================================\n")
+cat(sprintf("OUTPUT 4: %d OFFENSE AND TEAM - QWO+ AND QWT+ (%s | 100 = average)\n", SEASON, WEEK_LABEL))
+cat("==============================================================================\n")
+print(team_print, n = 32, width = Inf)
+cat("QWT+ combines offense and defense. It does not include special teams.\n")
+
+save_team_chart <- function(tbl, season, week_label, spotlight, out_file) {
+  if (!requireNamespace("ggplot2", quietly = TRUE)) {
+    cat("NOTE: install ggplot2 to get the offense and defense chart.\n")
+    return(invisible(FALSE))
+  }
+  d <- tbl |>
+    filter(!is.na(QWO_Plus), !is.na(QWD_Plus)) |>
+    mutate(
+      is_spot = !is.na(spotlight) & Team == spotlight,
+      col = case_when(
+        is_spot                           ~ "#4B2A86",
+        QWO_Plus >= 100 & QWD_Plus >= 100 ~ "#1B6B52",
+        QWO_Plus <  100 & QWD_Plus <  100 ~ "#B83A3A",
+        TRUE                              ~ "#66707C"
+      )
+    )
+  span <- max(27, ceiling(max(abs(c(d$QWO_Plus, d$QWD_Plus) - 100)) + 3))
+  lo <- 100 - span
+  hi <- 100 + span
+  boxes <- tibble(
+    x0 = c(100, lo, 100, lo), x1 = c(hi, 100, hi, 100),
+    y0 = c(100, lo, lo, 100), y1 = c(hi, 100, 100, hi),
+    f  = c("#E6F1EC", "#F8E9E7", "#F4F5F7", "#F4F5F7")
+  )
+  corners <- tibble(
+    x = c(hi - 0.6, lo + 0.6, hi - 0.6, lo + 0.6), y = c(hi - 0.8, hi - 0.8, lo + 0.8, lo + 0.8),
+    t = c("Above average at both", "Better on defense", "Better on offense", "Below average at both"),
+    h = c(1, 0, 1, 0), v = c(1, 1, 0, 0)
+  )
+  lab <- ggplot2::aes(QWO_Plus, QWD_Plus, label = Team, color = I(ifelse(is_spot, "#4B2A86", "#222222")),
+                      fontface = ifelse(is_spot, "bold", "plain"))
+
+  p <- ggplot2::ggplot() +
+    ggplot2::geom_rect(data = boxes, ggplot2::aes(xmin = x0, xmax = x1, ymin = y0, ymax = y1, fill = I(f))) +
+    ggplot2::geom_vline(xintercept = 100, linetype = "dashed", color = "#444444", linewidth = 0.4) +
+    ggplot2::geom_hline(yintercept = 100, linetype = "dashed", color = "#444444", linewidth = 0.4) +
+    ggplot2::geom_text(data = corners, ggplot2::aes(x, y, label = t, hjust = h, vjust = v),
+                       fontface = "italic", color = "#555555", size = 4.2) +
+    ggplot2::geom_point(data = d, ggplot2::aes(QWO_Plus, QWD_Plus, color = I(col), size = I(ifelse(is_spot, 4, 2.8)))) +
+    (if (requireNamespace("ggrepel", quietly = TRUE)) {
+      ggrepel::geom_text_repel(data = d, lab, size = 3.6, seed = 1, box.padding = 0.28,
+                               point.padding = 0.15, min.segment.length = 0.6, max.overlaps = Inf)
+    } else {
+      ggplot2::geom_text(data = d, lab, size = 3.6, vjust = -0.9)
+    }) +
+    ggplot2::coord_fixed(xlim = c(lo, hi), ylim = c(lo, hi), expand = FALSE) +
+    ggplot2::labs(
+      title    = sprintf("%d NFL teams by QWO+ and QWD+ (%s)", season, week_label),
+      subtitle = "How each offense and defense has performed so far. The 4th quarter and OT count for half.",
+      x        = "QWO+ (100 = average, better offense to the right)",
+      y        = "QWD+ (100 = average, better defense at the top)",
+      caption  = "Formula: 50% Q1-Q3 EPA, 25% Q4/OT EPA, 25% Q4/OT WPA per game\nDescribes the season so far. Not a prediction, not adjusted for schedule.\nQWO+ and QWD+ by beto-d | Data: nflverse"
+    ) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      plot.title      = ggplot2::element_text(face = "bold", size = 15),
+      plot.subtitle   = ggplot2::element_text(size = 10.5, color = "#444444"),
+      plot.caption    = ggplot2::element_text(size = 8, color = "#666666"),
+      panel.grid      = ggplot2::element_blank(),
+      plot.background = ggplot2::element_rect(fill = "white", color = NA)
+    )
+  ggplot2::ggsave(out_file, plot = p, width = 9, height = 9.8, dpi = 180)
+  invisible(TRUE)
+}
+
+if (EXPORT_CSV) {
+  team_csv <- sprintf("qwt_plus_%s.csv", FILE_TAG)
+  write.csv(team_print, team_csv, row.names = FALSE)
+  cat(sprintf("\nSaved team CSV: %s\n", team_csv))
+}
+if (EXPORT_CHART) {
+  team_png <- sprintf("qwt_plus_chart_%s.png", FILE_TAG)
+  if (isTRUE(save_team_chart(team_tbl, SEASON, WEEK_LABEL, SPOTLIGHT_TM, team_png))) {
+    cat(sprintf("Saved team chart: %s\n", team_png))
+  }
 }

@@ -1,6 +1,6 @@
 # QWD+ (Quarter-Weighted Defense)
 
-**Created by [beto-d](https://github.com/beto-d). Version 1.0.1, December 2026.**
+**Created by [beto-d](https://github.com/beto-d). Version 1.1, December 2026.**
 
 QWD+ ("quad plus") shows how an NFL defense has performed this season and where it ranks against the other 31. 100 is average, and higher is better.
 
@@ -52,7 +52,53 @@ QWD+ matched better than raw EPA in both. Points per drive matched best overall,
 
 Full definitions, tests and known issues are in [METHODS.md](METHODS.md).
 
-## 2026 through Week 16
+In games left out of the grade, QWD+ was no better than raw EPA at describing a defense. What it does better is show how a season went, finish included.
+
+## Offense and team: QWO+ and QWT+
+
+- **QWO+ (Quarter-Weighted Offense)** is the same formula and weights for the team with the ball.
+- **QWT+ (Quarter-Weighted Team)** adds QWO+ and QWD+ and puts the total back on the 100 scale. It doesn't include special teams.
+
+![QWO+ and QWD+ through Week 16, 2026](qwt_plus_chart_2026_wk16.png)
+
+| Rank | Team | QWT+ | QWO+ (rank) | QWD+ (rank) |
+|---|---|---|---|---|
+| 1 | SF | 121.3 | 123.8 (1) | 108.5 (6) |
+| 2 | JAX | 114.3 | 105.5 (10) | 116.1 (3) |
+| 3 | DEN | 111.4 | 107.3 (8) | 110.1 (5) |
+| 4 | KC | 111.3 | 109.1 (7) | 108.1 (8) |
+| 5 | SEA | 111.3 | 101.4 (13) | 115.7 (4) |
+| 6 | BUF | 110.3 | 118.8 (2) | 96.9 (19) |
+| 7 | MIN | 109.3 | 94.0 (24) | 120.1 (1) |
+| 8 | CHI | 108.8 | 106.7 (9) | 106.6 (9) |
+| 9 | PIT | 107.7 | 91.7 (26) | 119.9 (2) |
+| 10 | DET | 107.1 | 109.4 (5) | 101.3 (14) |
+| 11 | LA | 105.6 | 109.2 (6) | 99.3 (16) |
+| 12 | CIN | 105.3 | 111.7 (4) | 96.3 (20) |
+| 13 | NYG | 104.0 | 104.3 (11) | 101.7 (12) |
+| 14 | GB | 101.5 | 99.4 (15) | 102.9 (10) |
+| 15 | NE | 101.1 | 100.3 (14) | 101.4 (13) |
+| 16 | CLE | 99.8 | 96.8 (23) | 102.9 (11) |
+| 17 | CAR | 99.5 | 103.8 (12) | 95.4 (22) |
+| 18 | TB | 99.0 | 90.1 (27) | 108.3 (7) |
+| 19 | WAS | 98.9 | 98.2 (19) | 100.1 (15) |
+| 20 | HOU | 98.3 | 98.4 (18) | 99.0 (17) |
+| 21 | NYJ | 96.3 | 97.0 (22) | 97.4 (18) |
+| 22 | BAL | 95.8 | 97.8 (20) | 95.9 (21) |
+| 23 | NO | 95.0 | 97.6 (21) | 94.9 (23) |
+| 24 | DAL | 92.7 | 112.0 (3) | 76.9 (32) |
+| 25 | LV | 92.2 | 98.6 (17) | 89.5 (30) |
+| 26 | ARI | 90.1 | 93.4 (25) | 91.6 (28) |
+| 27 | TEN | 88.2 | 99.3 (16) | 82.8 (31) |
+| 28 | IND | 86.7 | 87.6 (28) | 92.3 (25) |
+| 29 | MIA | 86.0 | 86.9 (29) | 91.9 (26) |
+| 30 | ATL | 85.9 | 85.9 (31) | 92.8 (24) |
+| 31 | PHI | 85.4 | 86.0 (30) | 91.9 (27) |
+| 32 | LAC | 79.9 | 78.2 (32) | 91.4 (29) |
+
+QWT+ lines up closely with a team's record, but win probability is part of the formula, so some of that is built in. For predicting the rest of a season, point differential did better.
+
+## 2026 defenses through Week 16
 
 | Rank | Team | QWD+ | Tier | Raw EPA rank |
 |---|---|---|---|---|
@@ -94,7 +140,7 @@ Full definitions, tests and known issues are in [METHODS.md](METHODS.md).
 You need R and these packages:
 
 ```r
-install.packages(c("nflreadr", "dplyr", "tidyr", "tibble", "ggplot2"))
+install.packages(c("nflreadr", "dplyr", "tidyr", "tibble", "ggplot2", "ggrepel"))
 ```
 
 ```
@@ -103,10 +149,10 @@ Rscript qwd_plus.R 2026 17        # another week
 Rscript qwd_plus.R 2025 18 PIT    # another season and team
 ```
 
-It prints the full board and saves a CSV and a chart.
+It prints all three boards and saves the CSVs and charts.
 
 ## Credit
 
-If you use QWD+, please credit "QWD+ by beto-d" and link here. Play-by-play data comes from [nflverse](https://github.com/nflverse).
+If you use QWD+, please credit "QWD+ by beto-d" (or QWO+ and QWT+) and link here. Play-by-play data comes from [nflverse](https://github.com/nflverse).
 
 Copyright (c) 2026 beto-d.

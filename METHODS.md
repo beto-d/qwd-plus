@@ -1,4 +1,4 @@
-# QWD+ methods and testing notes
+# QWD+, QWO+ and QWT+ methods and testing notes
 
 By beto-d. Tests cover the 2010-2025 regular seasons, 512 team-seasons, using nflverse play-by-play.
 
@@ -78,13 +78,56 @@ No conclusion changes under any of the three. With only 16 seasons, the season a
 | 80 / 10 / 10 | 0.562 |
 | 80 / 20 / 0 | 0.562 |
 
+## 4. Tests where QWD+ didn't win
+
+**Games left out of the grade.** Each season was split into odd and even weeks. Grades from one half were compared to the other half on five results that don't favor the fourth quarter: points per drive, drive stop rate, third-down stops, fourth-down stops and red zone touchdown prevention. These are average correlations.
+
+| | 2010-2025 | 2001-2009 |
+|---|---|---|
+| QWD+ | 0.155 | 0.242 |
+| Raw EPA | 0.156 | 0.251 |
+| Opponent-adjusted QWD+ | 0.177 | 0.248 |
+| Opponent-adjusted raw EPA | 0.176 | 0.261 |
+
+QWD+ and raw EPA were about even. A separate rebuild with a different setup had raw EPA slightly ahead on 2001-2009. Adjusting for opponents helped in 2010-2025, but it helped raw EPA just as much and the gain wasn't clear on the older seasons, so it isn't part of the formula.
+
+## 5. QWO+ (offense)
+
+QWO+ uses the QWD+ formula and weights without changes, so no season was used to tune it for offense. It counts plays by the offense, plus all offensive penalties on plays that didn't count.
+
+| Correlation with | QWO+, 2010-2019 | Raw EPA | QWO+, 2020-2025 | Raw EPA |
+|---|---|---|---|---|
+| Points scored | 0.847 | 0.896 | 0.854 | 0.897 |
+| Fourth-quarter and OT points | 0.590 | 0.493 | 0.553 | 0.422 |
+| Second-half points | 0.730 | 0.710 | 0.744 | 0.697 |
+| Wins | 0.762 | 0.740 | 0.790 | 0.764 |
+| Average | 0.732 | 0.710 | 0.735 | 0.695 |
+
+Points here are offensive touchdowns, their extra points and conversions, and field goals. Fourth-quarter points are part of three of these four results, which favors QWO+. Raw EPA is the better match for total scoring.
+
+The gap between QWO+ and raw EPA didn't carry over from Weeks 1-9 to the rest of the season (correlation 0.01).
+
+## 6. QWT+ (team)
+
+QWT+ is QWO+ plus QWD+, rescaled to an average of 100 and a standard deviation of 10.
+
+| Correlation with | QWT+ | Offense and defense raw EPA | Point differential |
+|---|---|---|---|
+| Same-season wins, 2010-2019 | 0.934 | 0.892 | 0.917 |
+| Same-season wins, 2020-2025 | 0.919 | 0.887 | 0.904 |
+| Weeks 1-9 to wins the rest of the way, 2010-2025 | 0.403 | 0.419 | 0.449 |
+
+The match with same-season wins is partly built in, because win probability is part of the formula. QWT+ isn't meant to predict, and point differential does that better.
+
+An independent rebuild matched all 32 teams on QWO+, QWD+ and QWT+ through Week 16 of 2026.
+
 ## Known issues
 
 These came out of an independent rebuild of v1.0, which matched every number on the Week 16 leaderboard.
 
 - **Offensive penalties on wiped-out plays count.** Through Week 16 of 2026 there are 544 of them. Without them, no team moves more than 4 spots, but Pittsburgh passes Minnesota for first and Baltimore goes from 21st to 19th.
 - **Raw EPA ranks depend on the same choice.** Leaving wiped-out plays out of raw EPA changes 16 of 32 ranks through Week 16. Minnesota goes from 1st to 3rd and Jacksonville from 3rd to 1st. Baltimore stays 14th.
-- **A few older plays are flagged wrong in the source data.** From 2010 to 2018, 14 kicking plays are counted as passes or runs and 57 real plays are left out. Fixing them moves no team more than 2 spots or about 1 point in any season, and no ranks change from 2017 on.
+- **A few older plays are flagged wrong in the source data.** From 2010 to 2018, 14 kicking plays are counted as passes or runs and 57 real plays are left out. Fixing them moves no team more than 2 spots or about 1 point in any season, and no ranks change from 2017 on. For QWO+, fixing these plays and one play counted twice moves a grade 0.7 points and 3 spots at most.
 - **The win probability filter matters some.** Counting every fourth-quarter and overtime snap moves one team 5 spots (the Rams, 16th to 11th) through Week 16.
 
 ## Limits
